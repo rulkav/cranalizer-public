@@ -1,0 +1,50 @@
+{
+  "version": "2.0.0",
+  "configurations": [
+    {
+      "name": "dev",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "args": [
+        "--flavor",
+        "dev"
+      ],
+      // "preLaunchTask": "setupDevFlavor",
+    },
+    {
+      "name": "prod",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "args": [
+        "--flavor",
+        "prod"
+      ],
+      // "preLaunchTask": "setupProdFlavor",
+    },
+
+    {
+      "name": "dev (WEB)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "toolArgs": [
+        "--dart-define",
+        "FLAVOR=dev"
+      ],
+      "preLaunchTask": "setupDevFlavor",
+    },
+    {
+      "name": "prod (WEB)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "toolArgs": [
+        "--dart-define",
+        "FLAVOR=prod"
+      ],
+      "preLaunchTask": "setupProdFlavor",
+    },
+  ]
+}
