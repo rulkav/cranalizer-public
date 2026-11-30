@@ -1,209 +1,166 @@
-# cripto_analizer
+<div align="center">
 
-<a href="mailto:alex.morgan@example.com" alt="Contributors">
-  <img src="https://img.shields.io/static/v1?label=Alex%20Morgan&message=Maintainer&color=red" />
-</a>
-<a href="mailto:taylor.reed@example.com" alt="Contributors">
-  <img src="https://img.shields.io/static/v1?label=Taylor%20Reed&message=Contributor&color=red" />
-</a>
+# crAnalizer · Crypto Analyzer
 
-A new Flutter application starter bundled with BLoC library for state management.
+Compare Binance and Bybit spot markets in a Flutter dashboard.
 
-## 1. Setup Tutorial
+**Flutter · Dart · Cubit / BLoC · REST · WebSockets**
 
-In order to use this starter in your project, do the following step-by-step:
+</div>
 
-**1. Clone this repo to your folder:**
+![Market dashboard and trading pair detail view](docs/images/market-preview.png)
 
-`git clone https://github.com/your-user/cranalizer.git`
+## Overview
 
-**2. Change directory to the previously cloned folder**
+crAnalizer compares USDT spot trading pairs available on both Binance and Bybit. It combines REST market snapshots with selected WebSocket subscriptions to display exchange prices, 24-hour quote volumes, percentage differences, and historical price charts.
 
-`cd cripto_analizer/ `
+The project includes a searchable dashboard, persistent favorites, connection indicators, and an API health panel. Its market feature is organized around exchange data sources, a repository, and focused Cubits.
 
-**3. Remove existing .git folder**
+## Features
 
-`rm -rf .git `
+| Feature | Behavior |
+| --- | --- |
+| Cross-exchange comparison | Lists the intersection of active USDT spot pairs from Binance and Bybit |
+| Search and filters | Searches symbols and assets; filters by exchange or favorites |
+| Market metrics | Shows per-exchange prices, 24-hour changes, combined volume, and price differences |
+| Volume comparison | Displays Binance and Bybit quote volumes with side-by-side bars |
+| Pair details | Overlays closing-price lines for both exchanges |
+| Chart periods | Supports **1H**, **4H**, **24H**, **7D**, and **30D** |
+| Favorites | Saves selected symbols locally through SharedPreferences |
+| Connection status | Reports offline, connecting, live, reconnecting, and error states |
+| API diagnostics | Checks Binance and Bybit REST and WebSocket endpoints; saves the last health results |
 
-**4. [Configure the app name, package name, and bundle ID](https://docs.flutter.dev/deployment/flavors)** for Android and iOS.
+The app also retains theme, localization, posts, and search infrastructure from its Flutter starter foundation.
 
-**4.1  Remove this 'Setup Tutorial' section from the README.md file. Leave only what's related to 'Instructions on how to build, run and config' section below**
+## Data Flow
 
-**5. Initialize empty folder with git**
+1. Exchange data sources load active symbols and market tickers through REST.
+2. The repository matches common symbols and builds comparison models.
+3. The dashboard applies search, exchange, and favorite filters.
+4. Selected symbols receive WebSocket ticker updates.
+5. Opening a pair requests historical candles from both exchanges and plots their closing prices.
 
-`git init`
+### Live Subscription Selection
 
-**6. Set remote url to your empty repository**
+The dashboard does not subscribe to every listed symbol. The selector chooses the ten highest-volume pairs, adds further pairs closest to 5% of the maximum combined volume until the set reaches twenty symbols, and then adds favorites.
 
-`git remote add origin https://github.com/your-user/cranalizer.git`
+Changing favorites rebuilds subscriptions when necessary. Other listed pairs retain their most recent REST or streamed values until refreshed. Both exchange adapters include reconnect logic; Bybit also sends periodic heartbeat messages.
 
-**7. Add all files to git**
+### Metric Definitions
 
-`git add .`
+| Metric | Calculation |
+| --- | --- |
+| Total volume | Binance 24-hour quote volume + Bybit 24-hour quote volume |
+| Average volume | Total volume divided by the number of available exchange tickers |
+| Price diff | `(Binance price − Bybit price) / Bybit price × 100` |
 
-**8. Commit all the files with 'initial commit' commit message**
+The UI label **“24h sell volume”** currently represents exchange-reported quote trading volume, not a separate sell-side volume measure. Price differences are raw comparisons and do not account for fees, execution costs, or available liquidity.
 
-`git commit -m "initial commit"`
+## Getting Started
 
-**9. Push to remote repository**
+### SDK Requirements
 
-`git push -u origin main`
+The checked-in SDK settings are inconsistent:
 
-## Instructions on how to build, run and config
-## Localization
+- `pubspec.yaml`: Dart `>=3.3.0 <4.0.0`.
+- `pubspec.lock`: Dart `>=3.7.0 <4.0.0` and Flutter `>=3.29.0`.
+- `.fvmrc`: Flutter `3.7.0`, which is incompatible with the declared Dart requirement.
 
-### 1. Update en.json and other json dictionaries under the assets/i18n folder
-
-### 2. Load assets and generate static keys for translations
-
-```shell
-sh ./scripts/generate_l10n.sh
-```
-
-## Models and other assets
-
-### 1. Generate boilerplate (Freezed, Mockito, images etc.)
-
-```shell
-sh ./scripts/generate_runner.sh
-```
-
-### Generate all 
+Use an SDK that satisfies the lockfile, and update the local FVM selection if you use FVM. The commands below assume a compatible Flutter SDK is on your PATH. The FVM pin has not been changed in this documentation update.
 
 ```shell
-sh ./scripts/generate.sh
+git clone https://github.com/rulkav/cranalizer-public.git
+cd cranalizer-public
+flutter pub get
 ```
 
-## CREATE CREDENTIALS FILES FOR DEVELOPMENT AND PRODUCTION MODE
+### Configuration
 
-Create `config_production.json` and `config_dev.json` inside the `assets` folder.
-Do not add these files to GIT!
-Files should have the following structure:
+The shared bootstrap requires a flavor-specific configuration file. Create `assets/config_dev.json`:
 
 ```json
 {
-  "appName": "",
-  "apiBaseUrl": ""
+  "appName": "Crypto Analyzer",
+  "apiBaseUrl": "https://YOUR_BACKEND_HOST"
 }
 ```
-Where:
-- Value for `appName` should be according to your project
-- Value for `apiBaseUrl`, can be obtained on the backend
 
-## BUILD SCRIPTS SETUP
+`apiBaseUrl` configures the retained starter API client. The market adapters use their own absolute Binance and Bybit URLs. Set this value to your backend if you use the starter network features, and keep private credentials out of version control.
 
-For Visual Studio Code: 
+For production, create `assets/config_production.json` with the same fields.
 
-1. Create a tasks.json file (next to vscode's launch.json, usually in the workspace's .vscode directory).
-2. Put this task definition into it: 
-```json
-{
-    "version": "2.0.0",
-    "tasks": [
-        {
-            "label": "setupDevFlavor",
-            "command": "scripts/setup_env.sh", 
-            "args": [
-                "dev",
-            ]
-        },
-        {
-            "label": "setupProdFlavor",
-            "command": "scripts/setup_env.sh", 
-            "args": [
-                "prod",
-            ]
-        }
-    ],
-    
-}
-```
- 
- 3. Add `"preLaunchTask": "XXXXXXX"` to launch.json configuration(s) to reference the task.
+### Run
 
- For Android Studio / Jetbrains IDEs:
-
- 1. Go to `Run > Edit Configurations`
- 2. Add a new shell script / external tool configuration to invoke this script.
- 3. Configure our normal configuration(s) with a `Before Launch` to invoke the new shell script config.
-
-## FIREBASE CONFIGURATION
+On Android or iOS, select the configured native flavor:
 
 ```shell
-sh ./scripts/confugure_firebase.sh {your_flavor_here}
+flutter run --flavor dev
 ```
 
-## RUN THE APP IN DEVELOPMENT OR PRODUCTION MODE
-
-App supports 2 flavors: `dev` and `prod`.
-
-To use flavor value in app, use next function
-
-```dart
-Future<String?> getFalvor()
-```
-
-In order to run in production mode provide an additional flavor argument to the run
-command:
-
-- For Android/IOS:  `--flavor=prod`
+On Web, pass the flavor through a Dart define:
 
 ```shell
-flutter run --falvor=prod
+flutter run -d chrome --dart-define=FLAVOR=dev
 ```
 
-- For Web: `--dart-define FLAVOR=prod`
+Replace `dev` with `prod` for the production configuration. Firebase initialization is commented out and is not required for the current market dashboard.
+
+The market data sources call public endpoints without exchange API keys. Internet access and access to the configured exchange hosts are required. Endpoint availability has not been verified as part of this update.
+
+## API Health Checks
+
+The dashboard checks four connections: Binance REST, Binance WebSocket, Bybit REST, and Bybit WebSocket. It displays the result, diagnostic message, and check time. Use **Recheck** to repeat the checks.
+
+A separate command-line WebSocket diagnostic is included:
 
 ```shell
-flutter run --dart-define FLAVOR=prod
+dart run bin/market_ws_check.dart
 ```
 
+It attempts to receive a BTCUSDT ticker from each exchange and prints selected fields. The diagnostic uses external network connections and has not been run as part of this README update.
 
-Important! To create the production build of the app you should also provider an
-additional flavor argument:
-
-- For Android/IOS:  `--flavor=prod`
+## Development
 
 ```shell
-flutter build ipa --flavor=prod
+flutter analyze
+flutter test
 ```
 
-- For Web: `--dart-define FLAVOR=prod`
+Regenerate Freezed/JSON code and asset bindings when their inputs change:
 
 ```shell
-flutter build web --dart-define FLAVOR=prod
+dart run build_runner build --delete-conflicting-outputs
 ```
 
-## Implemented Features
+Localization helpers are available in `scripts/generate_l10n.sh`; model generation is also available through `scripts/generate_runner.sh`.
 
-- MVVM (BLoC Feature Based) state sharing and state managing solution
-- Fully featured localization / internationalization (i18n):
-    - Pluralization support
-    - Supports both languageCode (en) and languageCode_countryCode (en_US) locale formats
-    - Automatically save & restore the selected locale
-    - Full support for right-to-left locales
-    - Fallback locale support in case the system locale is unsupported
-    - Supports both inline or nested JSON
-- NOSQL database integration (HIVE)
-- Light/Dark theme configuration
-- Dynamic Themes changing
-- API client configuration
-- DEV/PROD flavors configuration (native flavors included)
-- Multilevel configurable logger
-- Static analysis tool integration (flutter_lints package + custom rules config)
-- Common widgets sharing and reusing example
-- Resolution-aware images (1x,2x,3x sizes)
+The test suite includes subscription-selection tests and retained theme, search, and posts tests. Analysis, tests, and platform builds were not run for this documentation update.
 
-### Contributing
+## Project Structure
 
-1. Fork it!
-1. Create your feature branch: `git checkout -b new-cool-tip`
-1. Commit your changes: `git commit -am 'Added new tip'`
-1. Push to the branch: `git push origin new-cool-tip`
-1. Submit a pull request.
+```text
+lib/
+├── main.dart                         # Application bootstrap
+├── application.dart                  # Theme, localization, and router
+├── common/                           # Shared providers, configuration, and DI
+├── features/
+│   ├── market/
+│   │   ├── cubits/                   # Market, filters, favorites, health, and details
+│   │   ├── models/                   # Tickers, comparisons, candles, and statuses
+│   │   ├── repositories/             # Snapshot aggregation and live updates
+│   │   ├── services/                 # Exchange adapters and local storage
+│   │   ├── screens/                  # Dashboard and pair details
+│   │   └── widgets/                  # Metrics, volume bars, charts, and health UI
+│   ├── theme/
+│   ├── posts/
+│   └── search/
+└── network/                          # Shared Dio client and interceptors
+bin/market_ws_check.dart              # Standalone WebSocket diagnostic
+test/                                # Unit and BLoC tests
+```
 
----
-Maintained by crAnalizer contributors, 2026.
+The package name is `cripto_analizer`, matching the source imports. Android, iOS, and Web configurations are included; platform compatibility has not been verified.
+
+## License
 
 Released under the [MIT License](LICENSE).
----
